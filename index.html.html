@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>태블릿 인생네컷 스튜디오</title>
+  <!-- QR 코드 생성 라이브러리 (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --primary: #ff5c8a;
+      --primary-dark: #e04673;
+      --text: #1f2937;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background: var(--panel);
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .steps {
+      display: flex;
+      gap: 8px;
+    }
+
+    .step-badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+
+    .step-badge.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* 메인 컨테이너 */
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* 버튼 공통 */
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-dark);
+    }
+
+    button.dark {
+      background: #1f2937;
+      color: #fff;
+    }
+
+    /* ===== STEP 1: 촬영 화면 ===== */
+    #screen-shoot {
+      flex-direction: row;
+    }
+
+    .camera-area {
+      flex: 2;
+      background: #000;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* 거울 모드 기본 */
+    }
+
+    #video.no-mirror {
+      transform: scaleX(1);
+    }
+
+    #countdown {
+      position: absolute;
+      font-size: 7rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      display: none;
+      z-index: 10;
+    }
+
+    #flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .shoot-controls {
+      flex: 1;
+      max-width: 340px;
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .layout-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .layout-btn {
+      border: 2px solid var(--border);
+      background: #fff;
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .layout-btn.selected {
+      border-color: var(--primary);
+      background: #fff0f5;
+      color: var(--primary-dark);
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .thumb-slot {
+      aspect-ratio: 4/3;
+      background: #f3f4f6;
+      border-radius: 10px;
+      border: 2px dashed #cbd5e1;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .thumb-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb-slot .del-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===== STEP 2: 사진 고르기 ===== */
+    #screen-select {
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+    }
+
+    .select-info {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 260px));
+      gap: 14px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .select-card {
+      position: relative;
+      aspect-ratio: 4/3;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 4px solid transparent;
+      cursor: pointer;
+      background: #000;
+    }
+
+    .select-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .select-card.picked {
+      border-color: var(--primary);
+    }
+
+    .pick-order {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* ===== STEP 3: 꾸미기 & 저장 ===== */
+    #screen-decorate {
+      flex-direction: row;
+    }
+
+    .preview-area {
+      flex: 1.3;
+      background: #e5e7eb;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #frameCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      touch-action: none;
+      background: #fff;
+    }
+
+    .decorate-panel {
+      flex: 1;
+      max-width: 380px;
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .panel-section h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.95rem;
+      color: #374151;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      cursor: pointer;
+    }
+
+    .color-dot.active {
+      border-color: var(--primary);
+      transform: scale(1.12);
+    }
+
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .sticker-btn {
+      font-size: 1.5rem;
+      padding: 6px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    /* QR 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #qrcode {
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .small-note {
+      font-size: 0.82rem;
+      color: #6b7280;
+      line-height: 1.4;
+    }
+
+    /* 세로 모드 대응 */
+    @media (max-width: 820px) {
+      #screen-shoot, #screen-decorate {
+        flex-direction: column;
+      }
+      .shoot-controls, .decorate-panel {
+        max-width: 100%;
+        flex: none;
+        max-height: 44%;
+      }
+      .select-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📸 인생네컷 스튜디오</h1>
+    <div class="steps">
+      <div class="step-badge active" id="badge-1">1. 촬영</div>
+      <div class="step-badge" id="badge-2">2. 사진 선택</div>
+      <div class="step-badge" id="badge-3">3. 꾸미기·저장</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- STEP 1: 촬영 -->
+    <section id="screen-shoot" class="screen active">
+      <div class="camera-area">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="countdown">3</div>
+        <div id="flash"></div>
+      </div>
+
+      <div class="shoot-controls">
+        <div>
+          <strong style="font-size:0.9rem;">프레임 선택</strong>
+          <div class="layout-selector" style="margin-top:6px;">
+            <button class="layout-btn selected" data-layout="2x2">2×2 네컷</button>
+            <button class="layout-btn" data-layout="1x4">1×4 세로컷</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button id="btn-flip" style="flex:1;">카메라 전환</button>
+          <button id="btn-mirror" style="flex:1;">좌우반전</button>
+        </div>
+
+        <button id="btn-capture" class="primary" style="font-size:1.15rem; padding:16px;">
+          📷 사진 촬영 (3초)
+        </button>
+
+        <div class="thumb-grid" id="thumb-grid">
+          <div class="thumb-slot">1</div>
+          <div class="thumb-slot">2</div>
+          <div class="thumb-slot">3</div>
+          <div class="thumb-slot">4</div>
+          <div class="thumb-slot">5</div>
+          <div class="thumb-slot">6</div>
+        </div>
+
+        <button id="btn-to-select" class="dark" disabled>
+          4장 이상 찍고 다음으로 →
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 2: 사진 선택 -->
+    <section id="screen-select" class="screen">
+      <div class="select-info">프레임에 넣을 사진 <strong>4장</strong>을 순서대로 탭하세요 (<span id="picked-count">0</span>/4)</div>
+      <div class="select-grid" id="select-grid"></div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button id="btn-back-shoot">← 다시 찍기</button>
+        <button id="btn-to-decorate" class="primary" disabled>선택 완료·꾸미기 →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: 꾸미기 & 저장 -->
+    <section id="screen-decorate" class="screen">
+      <div class="preview-area">
+        <canvas id="frameCanvas"></canvas>
+      </div>
+
+      <div class="decorate-panel">
+        <div class="panel-section">
+          <h3>배치 변경</h3>
+          <div class="layout-selector">
+            <button class="layout-btn selected" data-layout-dec="2x2">2×2 네컷</button>
+            <button class="layout-btn" data-layout-dec="1x4">1×4 세로컷</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>테두리 색상</h3>
+          <div class="color-row" id="color-row">
+            <div class="color-dot active" data-color="#ffffff" style="background:#ffffff;"></div>
+            <div class="color-dot" data-color="#111827" style="background:#111827;"></div>
+            <div class="color-dot" data-color="#fef3c7" style="background:#fef3c7;"></div>
+            <div class="color-dot" data-color="#fce7f3" style="background:#fce7f3;"></div>
+            <div class="color-dot" data-color="#dbeafe" style="background:#dbeafe;"></div>
+            <div class="color-dot" data-color="#dcfce7" style="background:#dcfce7;"></div>
+            <div class="color-dot" data-color="#ede9fe" style="background:#ede9fe;"></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>하단 문구</h3>
+          <input type="text" id="caption-input" placeholder="예: 2026 추억 네컷 ✨" value="2026.12.24 SPECIAL DAY" />
+        </div>
+
+        <div class="panel-section">
+          <h3>스티커 (탭해서 추가 / 드래그해서 이동)</h3>
+          <div class="sticker-grid" id="sticker-grid">
+            <button class="sticker-btn">❤️</button>
+            <button class="sticker-btn">⭐</button>
+            <button class="sticker-btn">🎀</button>
+            <button class="sticker-btn">✨</button>
+            <button class="sticker-btn">😊</button>
+            <button class="sticker-btn">🎄</button>
+            <button class="sticker-btn">🎅</button>
+            <button class="sticker-btn">❄️</button>
+            <button class="sticker-btn">🎉</button>
+            <button class="sticker-btn">🐾</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button id="btn-sticker-smaller" style="flex:1; font-size:0.85rem;">작게</button>
+            <button id="btn-sticker-larger" style="flex:1; font-size:0.85rem;">크게</button>
+            <button id="btn-sticker-del" style="flex:1; font-size:0.85rem;">선택 삭제</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:auto;">
+          <button id="btn-download" class="primary">💾 사진 저장 (PNG)</button>
+          <button id="btn-qr" class="dark">📱 QR 코드로 공유</button>
+          <button id="btn-restart">🔄 처음부터 다시하기</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- QR 모달 -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal-box">
+      <h2 style="margin:0;">QR 코드로 저장</h2>
+      <div id="qrcode"></div>
+      <div id="qr-status" class="small-note"></div>
+      <button id="btn-close-qr" class="primary" style="width:100%;">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // [선택 사항] 스마트폰에서 바로 QR 스캔 후 다운로드되게 하려면
+    // 무료 이미지 호스팅(https://api.imgbb.com/) API 키를 아래에 입력하세요.
+    // 비워두면 안내 및 다운로드 모드로 동작합니다.
+    const IMGBB_API_KEY = "f3bf2cb9ad0447c8b2d7faa40a657901";
+    // ============================================================
+
+    const MAX_SHOTS = 6;
+    let stream = null;
+    let facingMode = "user";
+    let isMirror = true;
+    let currentLayout = "2x2"; // "2x2" or "1x4"
+    let frameColor = "#ffffff";
+
+    let shots = [];          // dataURL 배열 (최대 6장)
+    let pickedIndices = [];  // 선택된 shots 인덱스 (최대 4개)
+    let loadedImages = [];   // Image 객체 캐시
+
+    // 스티커 목록 { emoji, x, y, size }
+    let stickers = [];
+    let selectedStickerIdx = -1;
+    let isDragging = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+
+    // DOM 참조
+    const video = document.getElementById("video");
+    const countdownEl = document.getElementById("countdown");
+    const flashEl = document.getElementById("flash");
+    const thumbGrid = document.getElementById("thumb-grid");
+    const btnToSelect = document.getElementById("btn-to-select");
+    const selectGrid = document.getElementById("select-grid");
+    const pickedCountEl = document.getElementById("picked-count");
+    const btnToDecorate = document.getElementById("btn-to-decorate");
+    const canvas = document.getElementById("frameCanvas");
+    const ctx = canvas.getContext("2d");
+    const captionInput = document.getElementById("caption-input");
+
+    // 1. 카메라 시작
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        alert("카메라 권한을 허용해주세요.\n(" + err.message + ")");
+      }
+    }
+    startCamera();
+
+    // 카메라 전환 & 좌우반전
+    document.getElementById("btn-flip").onclick = () => {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      isMirror = facingMode === "user";
+      video.classList.toggle("no-mirror", !isMirror);
+      startCamera();
+    };
+
+    document.getElementById("btn-mirror").onclick = () => {
+      isMirror = !isMirror;
+      video.classList.toggle("no-mirror", !isMirror);
+    };
+
+    // 레이아웃 선택 (촬영 화면)
+    document.querySelectorAll("[data-layout]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-layout]").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        currentLayout = btn.dataset.layout;
+        syncDecorateLayoutButtons();
+      };
+    });
+
+    function syncDecorateLayoutButtons() {
+      document.querySelectorAll("[data-layout-dec]").forEach(b => {
+        b.classList.toggle("selected", b.dataset.layoutDec === currentLayout);
+      });
+    }
+
+    // 2. 촬영 (3초 카운트다운)
+    let isCounting = false;
+    document.getElementById("btn-capture").onclick = async () => {
+      if (isCounting) return;
+      if (shots.length >= MAX_SHOTS) {
+        alert("최대 6장까지 촬영할 수 있습니다. 기존 사진을 지우거나 다음 단계로 이동하세요.");
+        return;
+      }
+      isCounting = true;
+      countdownEl.style.display = "block";
+      for (let i = 3; i >= 1; i--) {
+        countdownEl.textContent = i;
+        await new Promise(r => setTimeout(r, 900));
+      }
+      countdownEl.style.display = "none";
+
+      // 플래시 효과
+      flashEl.style.transition = "none";
+      flashEl.style.opacity = "1";
+      setTimeout(() => {
+        flashEl.style.transition = "opacity 0.35s ease";
+        flashEl.style.opacity = "0";
+      }, 50);
+
+      // 캡처
+      const capCanvas = document.createElement("canvas");
+      capCanvas.width = video.videoWidth || 1280;
+      capCanvas.height = video.videoHeight || 960;
+      const capCtx = capCanvas.getContext("2d");
+      if (isMirror) {
+        capCtx.translate(capCanvas.width, 0);
+        capCtx.scale(-1, 1);
+      }
+      capCtx.drawImage(video, 0, 0, capCanvas.width, capCanvas.height);
+      shots.push(capCanvas.toDataURL("image/jpeg", 0.92));
+      renderThumbs();
+      isCounting = false;
+    };
+
+    function renderThumbs() {
+      thumbGrid.innerHTML = "";
+      for (let i = 0; i < MAX_SHOTS; i++) {
+        const slot = document.createElement("div");
+        slot.className = "thumb-slot";
+        if (shots[i]) {
+          const img = document.createElement("img");
+          img.src = shots[i];
+          const del = document.createElement("button");
+          del.className = "del-btn";
+          del.textContent = "✕";
+          del.onclick = (e) => {
+            e.stopPropagation();
+            shots.splice(i, 1);
+            renderThumbs();
+          };
+          slot.appendChild(img);
+          slot.appendChild(del);
+        } else {
+          slot.textContent = i + 1;
+        }
+        thumbGrid.appendChild(slot);
+      }
+      btnToSelect.disabled = shots.length < 4;
+      btnToSelect.textContent = shots.length >= 4
+        ? `다음으로 (사진 고르기) →`
+        : `4장 이상 찍고 다음으로 (${shots.length}/4)`;
+    }
+
+    // 화면 전환
+    function goStep(step) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".step-badge").forEach(b => b.classList.remove("active"));
+      document.getElementById(`badge-${step}`).classList.add("active");
+      if (step === 1) document.getElementById("screen-shoot").classList.add("active");
+      if (step === 2) document.getElementById("screen-select").classList.add("active");
+      if (step === 3) document.getElementById("screen-decorate").classList.add("active");
+    }
+
+    // 3. 사진 선택 화면
+    btnToSelect.onclick = () => {
+      pickedIndices = [];
+      renderSelectGrid();
+      goStep(2);
+    };
+
+    document.getElementById("btn-back-shoot").onclick = () => goStep(1);
+
+    function renderSelectGrid() {
+      selectGrid.innerHTML = "";
+      shots.forEach((src, idx) => {
+        const card = document.createElement("div");
+        const order = pickedIndices.indexOf(idx);
+        card.className = "select-card" + (order >= 0 ? " picked" : "");
+        const img = document.createElement("img");
+        img.src = src;
+        card.appendChild(img);
+
+        if (order >= 0) {
+          const badge = document.createElement("div");
+          badge.className = "pick-order";
+          badge.textContent = order + 1;
+          card.appendChild(badge);
+        }
+
+        card.onclick = () => {
+          if (order >= 0) {
+            pickedIndices.splice(order, 1);
+          } else if (pickedIndices.length < 4) {
+            pickedIndices.push(idx);
+          }
+          renderSelectGrid();
+        };
+        selectGrid.appendChild(card);
+      });
+      pickedCountEl.textContent = pickedIndices.length;
+      btnToDecorate.disabled = pickedIndices.length !== 4;
+    }
+
+    // 4. 꾸미기 화면
+    btnToDecorate.onclick = async () => {
+      loadedImages = await Promise.all(
+        pickedIndices.map(i => new Promise(res => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.src = shots[i];
+        }))
+      );
+      syncDecorateLayoutButtons();
+      renderFrame();
+      goStep(3);
+    };
+
+    // 꾸미기 화면 배치 변경
+    document.querySelectorAll("[data-layout-dec]").forEach(btn => {
+      btn.onclick = () => {
+        currentLayout = btn.dataset.layoutDec;
+        syncDecorateLayoutButtons();
+        renderFrame();
+      };
+    });
+
+    // 테두리 색상
+    document.querySelectorAll(".color-dot").forEach(dot => {
+      dot.onclick = () => {
+        document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("active"));
+        dot.classList.add("active");
+        frameColor = dot.dataset.color;
+        renderFrame();
+      };
+    });
+
+    // 문구
+    captionInput.oninput = renderFrame;
+
+    // 프레임 렌더링
+    function renderFrame() {
+      const pad = 36;
+      const gap = 22;
+      const footerH = 110;
+
+      let cellW, cellH;
+      if (currentLayout === "2x2") {
+        cellW = 420;
+        cellH = 315;
+        canvas.width = pad * 2 + cellW * 2 + gap;
+        canvas.height = pad * 2 + cellH * 2 + gap + footerH;
+      } else {
+        cellW = 460;
+        cellH = 345;
+        canvas.width = pad * 2 + cellW;
+        canvas.height = pad * 2 + cellH * 4 + gap * 3 + footerH;
+      }
+
+      // 배경
+      ctx.fillStyle = frameColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 사진 4장 (cover 방식 크롭)
+      loadedImages.forEach((img, i) => {
+        let x, y;
+        if (currentLayout === "2x2") {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          x = pad + col * (cellW + gap);
+          y = pad + row * (cellH + gap);
+        } else {
+          x = pad;
+          y = pad + i * (cellH + gap);
+        }
+        drawCoverImage(ctx, img, x, y, cellW, cellH);
+      });
+
+      // 하단 문구
+      const textColor = isDarkColor(frameColor) ? "#ffffff" : "#1f2937";
+      ctx.fillStyle = textColor;
+      ctx.font = "bold 32px 'Pretendard', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(captionInput.value || "", canvas.width / 2, canvas.height - footerH / 2 - 6);
+
+      // 스티커
+      stickers.forEach((s, idx) => {
+        ctx.save();
+        ctx.font = `${s.size}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.emoji, s.x, s.y);
+        if (idx === selectedStickerIdx) {
+          ctx.strokeStyle = "#ff5c8a";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 6]);
+          ctx.strokeRect(s.x - s.size * 0.65, s.y - s.size * 0.65, s.size * 1.3, s.size * 1.3);
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawCoverImage(ctx, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx, sy, sw, sh;
+      if (imgRatio > boxRatio) {
+        sh = img.height;
+        sw = sh * boxRatio;
+        sx = (img.width - sw) / 2;
+        sy = 0;
+      } else {
+        sw = img.width;
+        sh = sw / boxRatio;
+        sx = 0;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function isDarkColor(hex) {
+      const c = hex.replace("#", "");
+      const r = parseInt(c.substr(0, 2), 16);
+      const g = parseInt(c.substr(2, 2), 16);
+      const b = parseInt(c.substr(4, 2), 16);
+      return (r * 0.299 + g * 0.587 + b * 0.114) < 128;
+    }
+
+    // 스티커 추가 및 조작
+    document.querySelectorAll(".sticker-btn").forEach(btn => {
+      btn.onclick = () => {
+        stickers.push({
+          emoji: btn.textContent,
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          size: 86
+        });
+        selectedStickerIdx = stickers.length - 1;
+        renderFrame();
+      };
+    });
+
+    document.getElementById("btn-sticker-smaller").onclick = () => {
+      if (selectedStickerIdx >= 0) {
+        stickers[selectedStickerIdx].size = Math.max(36, stickers[selectedStickerIdx].size - 14);
+        renderFrame();
+      }
+    };
+
+    document.getElementById("btn-sticker-larger").onclick = () => {
+      if (selectedStickerIdx >= 0) {
+        stickers[selectedStickerIdx].size = Math.min(200, stickers[selectedStickerIdx].size + 14);
+        renderFrame();
+      }
+    };
+
+    document.getElementById("btn-sticker-del").onclick = () => {
+      if (selectedStickerIdx >= 0) {
+        stickers.splice(selectedStickerIdx, 1);
+        selectedStickerIdx = -1;
+        renderFrame();
+      }
+    };
+
+    // 터치/마우스 드래그로 스티커 이동
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function onPointerDown(e) {
+      const pos = getCanvasPos(e);
+      let found = -1;
+      for (let i = stickers.length - 1; i >= 0; i--) {
+        const s = stickers[i];
+        if (Math.hypot(pos.x - s.x, pos.y - s.y) < s.size * 0.7) {
+          found = i;
+          dragOffsetX = s.x - pos.x;
+          dragOffsetY = s.y - pos.y;
+          isDragging = true;
+          break;
+        }
+      }
+      selectedStickerIdx = found;
+      renderFrame();
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging || selectedStickerIdx < 0) return;
+      e.preventDefault();
+      const pos = getCanvasPos(e);
+      stickers[selectedStickerIdx].x = pos.x + dragOffsetX;
+      stickers[selectedStickerIdx].y = pos.y + dragOffsetY;
+      renderFrame();
+    }
+
+    function onPointerUp() {
+      isDragging = false;
+    }
+
+    canvas.addEventListener("mousedown", onPointerDown);
+    canvas.addEventListener("mousemove", onPointerMove);
+    window.addEventListener("mouseup", onPointerUp);
+    canvas.addEventListener("touchstart", onPointerDown, { passive: false });
+    canvas.addEventListener("touchmove", onPointerMove, { passive: false });
+    window.addEventListener("touchend", onPointerUp);
+
+    // 5. 저장 & QR 공유
+    function getCleanImageDataURL() {
+      const prev = selectedStickerIdx;
+      selectedStickerIdx = -1;
+      renderFrame();
+      const dataUrl = canvas.toDataURL("image/png");
+      selectedStickerIdx = prev;
+      renderFrame();
+      return dataUrl;
+    }
+
+    document.getElementById("btn-download").onclick = () => {
+      const link = document.createElement("a");
+      link.download = `인생네컷_${Date.now()}.png`;
+      link.href = getCleanImageDataURL();
+      link.click();
+    };
+
+    const qrModal = document.getElementById("qr-modal");
+    const qrBox = document.getElementById("qrcode");
+    const qrStatus = document.getElementById("qr-status");
+
+    document.getElementById("btn-qr").onclick = async () => {
+      qrModal.classList.add("active");
+      qrBox.innerHTML = "";
+      qrStatus.textContent = "QR 코드를 준비하는 중...";
+
+      const dataUrl = getCleanImageDataURL();
+
+      // ImgBB API 키가 설정된 경우 자동 업로드 후 실제 사진 링크 QR 생성
+      if (IMGBB_API_KEY) {
+        try {
+          const base64 = dataUrl.split(",")[1];
+          const form = new FormData();
+          form.append("image", base64);
+          const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+            method: "POST",
+            body: form
+          });
+          const json = await res.json();
+          if (json.success) {
+            new QRCode(qrBox, { text: json.data.url, width: 200, height: 200 });
+            qrStatus.textContent = "스마트폰 카메라로 QR 코드를 스캔하면 사진을 저장할 수 있습니다!";
+            return;
+          }
+          throw new Error("업로드 실패");
+        } catch (err) {
+          qrStatus.textContent = "업로드에 실패했습니다. 아래 [사진 저장]으로 직접 다운로드해주세요.";
+          return;
+        }
+      }
+
+      // API 키가 없는 경우 안내용 QR 표시
+      new QRCode(qrBox, { text: window.location.href, width: 180, height: 180 });
+      qrStatus.innerHTML =
+        "현재 <b>IMGBB_API_KEY</b>가 비어 있어 웹앱 주소 QR만 표시됩니다.<br>" +
+        "코드 상단에 무료 ImgBB API 키를 넣으면 <b>실제 사진 다운로드 QR</b>이 자동 생성됩니다.";
+    };
+
+    document.getElementById("btn-close-qr").onclick = () => qrModal.classList.remove("active");
+
+    document.getElementById("btn-restart").onclick = () => {
+      shots = [];
+      pickedIndices = [];
+      stickers = [];
+      selectedStickerIdx = -1;
+      renderThumbs();
+      goStep(1);
+    };
+  </script>
+</body>
+</html>
